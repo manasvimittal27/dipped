@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dipped: a daily metric mystery</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A number moved. Open checks, rule things out and name the cause. One short analytics case a day, free, no sign-up.">
+<meta property="og:title" content="Dipped: a number moved. Find out why.">
+<meta property="og:description" content="One short analytics case a day. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://manasvimittal27.github.io/dipped/">
+<meta property="og:image" content="https://manasvimittal27.github.io/dipped/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2354cfdd'/><path d='M0 11 14 13 22 22 32 23V32H0Z' fill='%230b7391'/><circle cx='22' cy='19' r='5' fill='%23e2372b'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pool">
+  <nav>
+    <a class="logo" href="#today">Dipped</a>
+    <span id="caseNo"></span>
+    <button id="howBtn" class="plain" aria-expanded="false" aria-controls="how">Rules</button>
+    <a href="#past" class="plain">Past cases</a>
+    <a href="#skills" class="plain">Skills</a>
+  </nav>
+  <ol id="how" hidden>
+    <li>Open checks to see the data.</li>
+    <li>Rule causes out until one is left.</li>
+    <li>Make the call. Fewer checks is better, and a wrong call costs 2.</li>
+  </ol>
+  <div class="head" id="pageHead" hidden>
+    <h1 id="pageTitle"></h1>
+    <p id="pageSub"></p>
+  </div>
+  <div class="head" id="caseHead">
+    <p id="dare" hidden></p>
+    <p id="starter" hidden><b id="starterNo"></b><a href="#today">Skip to today’s case</a></p>
+    <h1 id="headline"></h1>
+    <p id="story"></p>
+    <p id="msg"></p>
+    <div id="levels" role="group" aria-label="Your experience"></div>
+    <p id="job"></p>
+  </div>
+  <div id="chart" role="img"></div>
+</header>
+
+<main id="game">
+  <section aria-labelledby="checksH">
+    <div class="bar">
+      <h2 id="checksH">Checks</h2>
+      <div id="rope" aria-live="polite"></div>
+    </div>
+    <div id="checks"></div>
+  </section>
+  <section id="callBox" aria-labelledby="callH">
+    <h2 id="callH">What happened?</h2>
+    <form id="call"></form>
+    <div id="result" tabindex="-1" hidden></div>
+  </section>
+</main>
+
+<section id="skills" class="page" hidden aria-label="Skill report"></section>
+
+<section id="past" class="page" hidden aria-label="More cases">
+  <h2>Starter cases</h2>
+  <div id="starterList" class="list"></div>
+  <h2>Past cases</h2>
+  <div id="pastList" class="list"></div>
+</section>
+
+<footer>
+  <p>Made by <a href="https://github.com/manasvimittal27">Manasvi Mittal</a>. Every company and number here is invented.</p>
+  <p id="privacy"></p>
+</footer>
+<a id="jump" href="#callBox" hidden></a>
+<script src="config.js"></script>
+<script src="cases.js"></script>
+<script src="levels.js"></script>
+<script src="skills.js"></script>
+<script src="track.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
