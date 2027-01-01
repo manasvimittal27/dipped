@@ -1,8 +1,6 @@
-// The only file you edit to launch. The key here is the publishable one: it can add events, never read them.
+// The only file you edit to launch. Nothing here is secret: the database address lives in Vercel, never in the page.
 window.DIPPED = {
   LAUNCH: '2027-01-05',          // Case 1 goes live on this date (players' local date)
-  SITE_URL: 'https://manasvimittal27.github.io/dipped/',
-  SUPABASE_URL: '',              // https://<project>.supabase.co  (empty = tracking off)
-  SUPABASE_KEY: '',              // sb_publishable_...
+  API: '/api',                   // where plays are saved (empty = tracking off)
   DISCUSS_URL: ''                // link to your Reddit thread, shown after a case is finished
 };

@@ -19,18 +19,17 @@ const Track = (() => {
   if (!S.source) S.source = source;
   if (tag || query.has('c')) try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
   Store.save();
-  const session = uuid(), live = !!(C.SUPABASE_URL && C.SUPABASE_KEY), gpc = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
-  const headers = { 'Content-Type': 'application/json', apikey: C.SUPABASE_KEY };
+  const session = uuid(), live = !!C.API, gpc = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function event(name, caseNo = null, props = {}) {
     const e = { id: uuid(), anon_id: S.id, session_id: session, name, case_no: caseNo, variant: S.variant, source, first_source: S.source, local_day: day(), props };
     (window.dippedLog = window.dippedLog || []).push(e);
     if (!live || gpc || S.off) return;
-    fetch(C.SUPABASE_URL + '/rest/v1/events', { method: 'POST', keepalive: true, headers: { ...headers, Prefer: 'return=minimal' }, body: JSON.stringify(e) }).catch(() => {});
+    fetch(C.API + '/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e) }).catch(() => {});
   }
   async function caseStats(caseNo, level) {
     if (!live) return null;
-    try { const r = await fetch(C.SUPABASE_URL + '/rest/v1/rpc/case_stats', { method: 'POST', headers, body: JSON.stringify({ p_case: caseNo, p_level: level }) }); return r.ok ? (await r.json())[0] || null : null; } catch { return null; }
+    try { const r = await fetch(`${C.API}/stats?c=${caseNo}&l=${level}`); return r.ok ? await r.json() : null; } catch { return null; }
   }
   return { event, caseStats, query, isNew, live, gpc, day, variant: S.variant };
 })();

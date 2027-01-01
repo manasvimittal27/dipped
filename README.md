@@ -2,8 +2,6 @@
 
 **A number moved. Find out why.** Dipped is a daily analytics puzzle: open checks, rule causes out, name what happened. Fewer checks is better.
 
-Play: https://manasvimittal27.github.io/dipped/
-
 ![Dipped](docs/og.png)
 
 ## Why I built it
@@ -40,30 +38,32 @@ Anyone who solves a case can send a link with their score. The friend gets the s
 After 5 finished cases, `#skills` shows a score for funnels, mix shift, data quality, experiments, cohorts and segments. A case scores 100 at par or better, loses 15 for each step over, and scores 0 if unsolved. One case only earns a "First look", never a verdict. Everything is worked out in the browser.
 
 ## How it works
-- `docs/`: the game. Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages.
+- `docs/`: the game. Plain HTML, CSS and JavaScript with no build step, hosted on Vercel.
 - `docs/cases.js`: the daily cases and starters. `node tests/check-cases.mjs` fails if any breakdown doesn't add up to its headline.
 - `docs/levels.js`: what each experience level adds to a case.
 - `docs/skills.js`: the skills, interview tips and scoring. `node tests/check-skills.mjs` tests it.
-- `docs/track.js`: one anonymous event per action, stored in Postgres on Supabase.
+- `docs/track.js`: one anonymous event per action, sent to `api/event.js`.
+- `api/`: two small server functions that save events to Postgres on Neon and read the summary per case.
+- `sql/00_roles.sql`: the player role.
 - `sql/01_setup.sql`: the events table and its access rules.
 - `sql/02_analysis.sql`: the analysis views.
 
 ## Design decisions
-- **The browser key can only add events.** Row-level security blocks reading, changing and deleting. The one public read is a summary per case, shown after 20 players finish.
+- **The page never touches the database.** The server function switches to a role that can only add events, so row-level security applies even there. The one public read is a summary per case, shown after 20 players finish.
 - **No personal data.** A random ID per browser. Players can opt out, and Global Privacy Control and Do Not Track are respected.
 - **Tagged links instead of referrers.** Reddit's apps often hide where a visitor came from, so each posted link carries `?s=`.
 - **Retention counts only finished days,** so new players don't drag the rate down.
 - **The experiment checks its own split** (sample ratio mismatch) before the result is trusted.
 
 ## Known limits
-- The browser key is public, so someone could send fake events. The rules limit their shape, not their number.
+- The event address is public, so someone could send fake events. The rules limit their shape, not their number.
 - A challenge score can be edited in the link. Impossible scores are rejected, but a believable false one isn't.
 - A player on two devices counts as two players.
 - Answers are in the page source. It's a practice game, so I accept that.
 
 ## Launch
-1. Run `sql/01_setup.sql`, then `sql/02_analysis.sql`, in a Supabase project.
-2. Put the project URL and publishable key in `docs/config.js`, and set the launch date.
-3. In GitHub, open Settings, then Pages, and serve the `main` branch from `/docs`.
+1. Create a free Postgres database on Neon. Run `sql/00_roles.sql`, `01_setup.sql` and `02_analysis.sql` in that order.
+2. Import this repo in Vercel and add the database's connection string as `DATABASE_URL`.
+3. Set the launch date in `docs/config.js`.
 
 Built with Claude, which wrote the code and first drafts of the cases. I chose the product and review every case.

@@ -1,5 +1,5 @@
 {
-const C = window.DIPPED, S = Store.load(), $ = id => document.getElementById(id);
+const C = window.DIPPED, SITE = C.SITE_URL || location.origin + location.pathname, S = Store.load(), $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const DAY = 864e5, at = s => { const [y, m, d] = s.split('-'); return Date.UTC(y, m - 1, d); };
 // PREVIEW opens every case at once, for checking them before launch.
@@ -137,7 +137,7 @@ function nextCase() {
   return (starterOf(no) ? s || today : today || s) || '#past';
 }
 // The link carries the case, the score and the level. Nothing about the answer, and nothing about the sender.
-const dareText = () => `I solved this Dipped case in ${strokes()}. Can you beat me?\n${C.SITE_URL}?c=${no}&b=${strokes()}&l=${lvl()}&s=challenge`;
+const dareText = () => `I solved this Dipped case in ${strokes()}. Can you beat me?\n${SITE}?c=${no}&b=${strokes()}&l=${lvl()}&s=challenge`;
 async function sendDare() {
   const sent = how => log('challenge_sent', { case: no, score: strokes(), how });
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
@@ -147,10 +147,10 @@ async function sendDare() {
   try { await navigator.clipboard.writeText(dareText()); sent('copy'); $('dareBtn').textContent = 'Link copied'; }
   catch { sent('shown'); $('nextUp').textContent = dareText(); }
 }
-function shareText() { return `Dipped ${starterOf(no) ? 'starter ' + starterOf(no) : '#' + no} (${LEVELS[lvl()].name}): ${play.solved ? `solved in ${strokes()} (par ${par()})` : 'not solved'}\n${'🟦'.repeat(play.open.length)}${'🟥'.repeat(wrong())}${play.slip ? '🟨' : ''}${play.solved ? '✅' : ''}\n${C.SITE_URL}?s=share`; }
+function shareText() { return `Dipped ${starterOf(no) ? 'starter ' + starterOf(no) : '#' + no} (${LEVELS[lvl()].name}): ${play.solved ? `solved in ${strokes()} (par ${par()})` : 'not solved'}\n${'🟦'.repeat(play.open.length)}${'🟥'.repeat(wrong())}${play.slip ? '🟨' : ''}${play.solved ? '✅' : ''}\n${SITE}?s=share`; }
 function remindLink() {
   const t = new Date(Date.now() + DAY), d = Track.day(t).replace(/-/g, '');
-  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Dipped: today’s case', details: C.SITE_URL + '?s=calendar', dates: `${d}T090000/${d}T090500`, recur: 'RRULE:FREQ=DAILY' });
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Dipped: today’s case', details: SITE + '?s=calendar', dates: `${d}T090000/${d}T090500`, recur: 'RRULE:FREQ=DAILY' });
 }
 function renderResult() {
   const n = strokes(), p = par(), all = Object.values(S.plays).filter(x => x.done), key = cs.checks.filter(k => k.key), diff = n - p, v = verdict();
@@ -201,7 +201,7 @@ function levelNote(r) {
 }
 function reportText(r) {
   const l = Object.keys(r.levels).map(i => LEVELS[i].name);
-  return [`My Dipped skill report, from ${cases(r.count)}:`, ...(r.best ? [`${r.best.title}: ${names(r.best.skills)}`] : []), ...r.skills.filter(s => s.n).map(s => `${s.name}: ${s.score}/100, ${s.label.toLowerCase()} (${cases(s.n)})`), `Played at: ${l.join(', ')}`, `${C.SITE_URL}?s=skills`].join('\n');
+  return [`My Dipped skill report, from ${cases(r.count)}:`, ...(r.best ? [`${r.best.title}: ${names(r.best.skills)}`] : []), ...r.skills.filter(s => s.n).map(s => `${s.name}: ${s.score}/100, ${s.label.toLowerCase()} (${cases(s.n)})`), `Played at: ${l.join(', ')}`, `${SITE}?s=skills`].join('\n');
 }
 function renderSkills() {
   const r = report(), t = todayNo();

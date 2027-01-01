@@ -1,4 +1,4 @@
--- Dipped: event storage. Run once in the Supabase SQL editor.
+-- Dipped: event storage. Run once, after 00_roles.sql, in your database's SQL editor.
 -- Players can add events and nothing else. They can never read the table.
 
 create table public.events (
