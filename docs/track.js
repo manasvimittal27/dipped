@@ -13,18 +13,21 @@ const Track = (() => {
   if (!S.variant) S.variant = Math.random() < .5 ? 'plain' : 'guide';
   // Reddit's apps often hide the referrer, so every posted link carries ?s=<where>.
   // query is kept for app.js, which reads challenge links (?c=&b=&l=) after the address bar has been cleaned.
-  const query = new URLSearchParams(location.search), tag = (query.get('s') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+  // People often add the tag after the #, as in /#start-1?s=test, so both places are read.
+  const [hash, late = ''] = location.hash.split('?'), query = new URLSearchParams(location.search + (location.search ? '&' : '?') + late), tag = (query.get('s') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
   let host = ''; try { host = document.referrer ? new URL(document.referrer).hostname.slice(0, 32) : ''; } catch {}
   const source = tag || host || 'direct';
   if (!S.source) S.source = source;
-  if (tag || query.has('c')) try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  if (tag || query.has('c') || late) try { history.replaceState(null, '', location.pathname + hash); } catch {}
   Store.save();
   const session = uuid(), live = !!C.API, gpc = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+  // Link checkers and screenshot tools open the page too. They aren't players.
+  const robot = navigator.webdriver === true || /bot\b|crawl|spider|headless|screenshot|lighthouse|preview/i.test(navigator.userAgent.replace(/cubot/gi, '')); // Cubot is a phone brand
   const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function event(name, caseNo = null, props = {}) {
     const e = { id: uuid(), anon_id: S.id, session_id: session, name, case_no: caseNo, variant: S.variant, source, first_source: S.source, local_day: day(), props };
     (window.dippedLog = window.dippedLog || []).push(e);
-    if (!live || gpc || S.off) return;
+    if (!live || gpc || S.off || robot) return;
     fetch(C.API + '/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(e) }).catch(() => {});
   }
   async function caseStats(caseNo, level) {

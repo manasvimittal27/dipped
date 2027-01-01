@@ -1,5 +1,7 @@
 # Dipped
 
+Play: https://dipped-livid.vercel.app/
+
 **A number moved. Find out why.** Dipped is a daily analytics puzzle: open checks, rule causes out, name what happened. Fewer checks is better.
 
 ![Dipped](docs/og.png)
@@ -52,6 +54,7 @@ After 5 finished cases, `#skills` shows a score for funnels, mix shift, data qua
 - **The page never touches the database.** The server function switches to a role that can only add events, so row-level security applies even there. The one public read is a summary per case, shown after 20 players finish.
 - **No personal data.** A random ID per browser. Players can opt out, and Global Privacy Control and Do Not Track are respected.
 - **Tagged links instead of referrers.** Reddit's apps often hide where a visitor came from, so each posted link carries `?s=`.
+- **Robots aren't counted.** Link checkers and screenshot tools open the page within seconds of a post, so known ones are skipped.
 - **Retention counts only finished days,** so new players don't drag the rate down.
 - **The experiment checks its own split** (sample ratio mismatch) before the result is trusted.
 
