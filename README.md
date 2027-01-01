@@ -51,6 +51,7 @@ After 5 finished cases, `#skills` shows a score for funnels, mix shift, data qua
 - `docs/`: the game. Plain HTML, CSS and JavaScript with no build step, hosted on Vercel.
 - `docs/cases.js`: the daily cases and starters. `node tests/check-cases.mjs` fails if any breakdown doesn't add up to its headline.
 - `docs/work.js`: the ten on-the-job cases, with their level questions and SQL.
+- `docs/scene.js`: the short swimmer scene when a case ends. It plays once and stays still for people who turn motion off.
 - `docs/levels.js`: what each experience level adds to a case.
 - `docs/skills.js`: the skills, interview tips and scoring. `node tests/check-skills.mjs` tests it.
 - `docs/track.js`: one anonymous event per action, sent to `api/event.js`.

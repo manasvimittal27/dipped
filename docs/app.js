@@ -203,7 +203,7 @@ function renderResult() {
   const n = strokes(), p = par(), all = Object.values(S.plays).filter(x => x.done), key = cs.checks.filter(k => k.key), diff = n - p, v = verdict();
   const line = !play.solved ? 'Not this time' : `Solved in ${n}`;
   const sub = !play.solved ? 'Two wrong calls. Here is what happened.' : diff < 0 ? `Par is ${p}. You were ${-diff} under.` : diff === 0 ? 'Exactly par.' : `Par is ${p}. You were ${diff} over.`;
-  $('result').innerHTML = `<p class="score">${line}</p><p>${sub} <span id="crowd"></span></p>
+  $('result').innerHTML = `${resultScene(play.solved, play.solved && diff <= 0)}<p class="score">${line}</p><p>${sub} <span id="crowd"></span></p>
     ${play.again ? '<p class="hint">This was a practice replay. Your first score still counts.</p>' : ''}
     ${v ? `<div class="verdict"><b>${v.line}</b><p>${esc(v.detail)}</p><div class="row"><a class="btn main" id="next" href="${nextCase()}">Play the next case</a>${play.solved ? '<button class="btn" id="dareBtn">Challenge someone back</button>' : ''}</div></div>` : ''}
     <div class="row">${buttons(v)}</div>
@@ -219,6 +219,7 @@ function renderResult() {
     ${Track.live && !S.off && !Track.gpc && !play.again ? `<h3>How was this case?</h3><div id="rate" class="row">${play.rated ? 'Thanks, noted.' : ['Too easy', 'About right', 'Too hard'].map(r => `<button class="btn" data-r="${r}">${r}</button>`).join('')}</div><form id="fb"><input id="fbText" maxlength="400" aria-label="Found a mistake? Tell me" placeholder="Found a mistake? Tell me"><button class="btn">Send</button></form>` : ''}`;
   const t = todayNo(), h = Math.ceil((new Date().setHours(24, 0, 0, 0) - Date.now()) / 36e5);
   $('nextUp').textContent = no === t ? `The next case opens in ${h} hour${h === 1 ? '' : 's'}.` : '';
+  if (fresh) playScene($('result').querySelector('.scene')); fresh = false;
   if ($('back2')) $('back2').onclick = () => { load(no); $('callBox').scrollIntoView({ block: 'start' }); };
   if ($('share')) $('share').onclick = async () => {
     log('share', { solved: play.solved });
@@ -274,7 +275,9 @@ function renderSkills() {
   };
   Track.event('report_viewed', null, { cases: r.count });
 }
+let fresh = false; // true only for the moment a case ends, so the scene plays once
 function finish(solved) {
+  fresh = true;
   if (play.again) { Object.assign(play, { done: true, solved }); render(); $('result').focus({ preventScroll: true }); return $('callBox').scrollIntoView({ block: 'start' }); }
   Object.assign(play, { done: true, solved, day: Track.day(), onTime: no === todayNo() });
   Store.save();

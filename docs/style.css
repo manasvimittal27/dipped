@@ -78,7 +78,10 @@ td small{display:block;font-size:14px;color:var(--soft);line-height:1.25}
 .btn:hover{box-shadow:inset 0 0 0 2px var(--water)}.btn.main{background:var(--water);color:#fff}
 .hint{color:var(--soft);font-size:16px;margin:10px 0 0}.hint.ask-now{color:var(--red);font-weight:600}
 
-#result .score{font:700 clamp(40px,6vw,60px)/.95 var(--t);margin:0 0 6px}
+#result .score{transform-origin:0 60%;font:700 clamp(40px,6vw,60px)/.95 var(--t);margin:0 0 6px}
+.scene{position:relative;height:130px;margin-bottom:16px}.pool-box{height:100%;border-radius:12px;overflow:hidden;background:linear-gradient(var(--joint) 2px,transparent 2px) 0 -2px/42px 42px,linear-gradient(90deg,var(--joint) 2px,transparent 2px) 0 0/42px 42px,var(--tile)}
+.scene svg{display:block;position:relative;left:50%;margin-left:-400px;max-width:none}.scene .front{fill:var(--water);opacity:.88}.scene .wave{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}.scene .ripple{fill:none;stroke:#fff;stroke-width:3;opacity:0}.scene .drop{fill:#fff;opacity:0}.scene .bubble{fill:none;stroke:#fff;stroke-width:2;opacity:0}
+.scene .oh{opacity:0}.confetti{position:absolute;inset:-60px -20px -90px;overflow:hidden;z-index:3;pointer-events:none}.confetti i{position:absolute;left:50%;top:146px;opacity:0}.confetti b{display:block;width:12px;height:8px;margin:-4px -6px;border-radius:4px;background:var(--c)}.confetti i:nth-of-type(3n) b{width:9px;height:9px;border-radius:50%}
 #result h3{margin:24px 0 6px}#result .row{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}#result>.row .main{flex:1 0 100%;justify-content:center}
 #result ol,#result ul{margin:0;padding-inline-start:22px}#result li{margin-bottom:6px}
 #result details{margin-top:18px}summary{cursor:pointer;font-weight:600;padding:8px 0}
@@ -108,6 +111,22 @@ footer button{background:none;border:0;min-height:44px;padding:0;text-decoration
 @media(max-width:899px){.top{grid-template-columns:1fr auto;gap:2px 12px;padding-block:6px}.logo{font-size:28px}.help{min-height:44px;padding-inline:14px}.tabs{grid-area:2/1/3/3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tabs a{padding-inline:6px}
 .head{padding-block:6px 4px}#steps{display:none}.where{min-height:0;justify-content:space-between}h1{font-size:36px;max-width:none}#story,#pageSub{font-size:16px;margin-top:6px;line-height:1.4}#msg{margin-top:8px;padding-block:8px;font-size:16px;line-height:1.4}#pageHead{padding-bottom:22px}#chart{height:150px}main{padding-top:16px;gap:30px}#levelBar{margin-bottom:18px}#levelBar:not(.long) #levelLabel{position:absolute;clip-path:inset(50%)}#job{margin-top:6px}.bar{flex-wrap:nowrap;margin-bottom:10px}.bar h2{font-size:26px;white-space:nowrap}#rope{font-size:15px;gap:8px;white-space:nowrap}.beads{gap:2px}.beads i{width:9px;height:15px}}
 @media(max-width:375px){.beads{display:none}}
-@media(max-width:560px){table{font-size:15px}td,th{padding-inline-start:8px}#result>.row .btn{flex:1 0 auto;justify-content:center}}
-@media(prefers-reduced-motion:no-preference){.ev{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(-6px)}}html{scroll-behavior:smooth}}
+@media(max-width:560px){table{font-size:15px}td,th{padding-inline-start:8px}#result>.row .btn:not(.main){flex:1 0 auto;justify-content:center}}
+@media(prefers-reduced-motion:no-preference){.ev{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(-6px)}}html{scroll-behavior:smooth}
+.play :is(.swimmer,.ring,.drop,.bubble,.ripple,.wave,.oh,.calm),.play .confetti i,.play .confetti b,.play+.score{animation-fill-mode:both;animation-play-state:paused}
+.won.play .swimmer{animation-name:leap;animation-duration:1.3s}.won.play .drop{animation-name:drop;animation-duration:.75s;animation-delay:.2s;animation-timing-function:cubic-bezier(.2,.6,.5,1)}.won.play .ripple{animation-name:ripple;animation-duration:.9s;animation-delay:.25s}.play .wave{animation-name:wave;animation-duration:2.2s}
+.play .confetti i{animation-name:fly;animation-duration:1.5s;animation-delay:calc(.28s + var(--d))}.play .confetti b{animation-name:toss;animation-duration:1.5s;animation-delay:calc(.28s + var(--d))}.won.play+.score{animation-name:pop;animation-duration:.45s;animation-delay:.35s}
+.lost.play .swimmer{animation-name:sink;animation-duration:2.3s;animation-timing-function:ease-in-out}.lost.play .ring{animation-name:throw;animation-duration:2.3s}.lost.play .bubble{animation-name:rise;animation-duration:.8s;animation-delay:calc(.45s + var(--d))}.lost.play .ripple{animation-name:ripple;animation-duration:.8s;animation-delay:1.25s}.play .oh{animation-name:gone;animation-duration:2.3s}.play .calm{animation-name:back;animation-duration:2.3s}
+.run :is(.swimmer,.ring,.drop,.bubble,.ripple,.wave,.oh,.calm),.run .confetti i,.run .confetti b,.run+.score{animation-play-state:running!important}}
+@keyframes leap{0%{transform:translateY(104px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}38%{transform:translateY(-10px);animation-timing-function:ease-in}62%{transform:translateY(16px)}82%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes drop{0%{opacity:0;transform:none}15%{opacity:1}60%{opacity:1;transform:translate(calc(var(--x)*.75),var(--y));animation-timing-function:ease-in}100%{opacity:0;transform:translate(var(--x),6px)}}
+@keyframes ripple{0%{opacity:0;transform:scaleX(.4)}20%{opacity:.9}100%{opacity:0;transform:scaleX(3.4)}}
+@keyframes wave{0%{transform:translateX(-40px)}100%{transform:none}}
+@keyframes fly{0%{opacity:0;transform:none;animation-timing-function:ease-out}6%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.2,.6,.6,1)}80%{opacity:1;transform:translateX(calc(var(--x)*.92))}100%{opacity:0;transform:translateX(var(--x))}}
+@keyframes toss{0%{transform:none;animation-timing-function:cubic-bezier(.15,.7,.5,1)}30%{transform:translateY(var(--y)) rotate(calc(var(--r)*.4));animation-timing-function:cubic-bezier(.45,0,.85,.75)}100%{transform:translateY(190px) rotate(var(--r))}}
+@keyframes pop{0%,100%{transform:none}45%{transform:scale(1.1)}}
+@keyframes sink{0%{transform:none}12%{transform:translateY(-5px)}34%,56%{transform:translateY(78px)}76%{transform:translateY(-6px)}88%{transform:translateY(3px)}100%{transform:none}}
+@keyframes throw{0%,34%{transform:translate(-150px,-150px) rotate(-30deg);animation-timing-function:cubic-bezier(.4,0,.9,.6)}55%{transform:translateY(6px)}68%{transform:translateY(-3px)}88%{transform:translateY(2px)}100%{transform:none}}
+@keyframes rise{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 #starter a{display:inline-flex;align-items:center;min-height:44px}
+@keyframes gone{0%,55%{opacity:1}56%,100%{opacity:0}}@keyframes back{0%,55%{opacity:0}56%,100%{opacity:1}}
