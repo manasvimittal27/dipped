@@ -2,6 +2,6 @@
   "name": "dipped",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node tests/check-cases.mjs && node tests/check-skills.mjs" },
+  "scripts": { "test": "node tests/check-cases.mjs && node tests/check-skills.mjs", "test:sql": "node tests/check-sql.mjs" },
   "dependencies": { "@neondatabase/serverless": "^1.0.0" }
 }

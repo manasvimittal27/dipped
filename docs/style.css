@@ -89,7 +89,9 @@ td small{display:block;font-size:14px;color:var(--soft);line-height:1.25}
 #fb{display:flex;gap:8px;margin-top:10px}#fb input{flex:1;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
 .list a{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:8px 8px 8px 16px;margin-bottom:8px;border:2px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600;font-size:18px}
 .list a:hover{background:var(--panel)}.list span{flex:none;padding:7px 16px;border-radius:8px;background:var(--water);color:#fff;font-size:16px}.list .done span{background:none;color:var(--soft);font-weight:500;padding-inline:0 8px}
-#past h2{margin-bottom:8px}#starterList{margin-bottom:40px}
+#past h2{margin-bottom:8px}#starterList,#workList{margin-bottom:40px}#past>.hint{margin:0 0 12px}
+#sqlBox{margin:20px 0;border:2px solid var(--line);border-radius:10px;padding:0 16px}#sqlBox summary{min-height:48px;padding:10px 0}#sqlBox p{font-size:16px;color:var(--soft)}#sqlBox .btn{margin-bottom:12px}
+#sqlBox pre{margin:0 0 16px;padding:14px;border-radius:8px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
 /* Skill report: each skill is a swimming lane, and the swimmer's place is the score. A striped lane rests on one case only. */
 #skills{display:grid;gap:36px 56px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){#skills{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
 .lanes{list-style:none;margin:0;padding:0}.lanes li{padding:0 0 24px}.lanes div:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px}

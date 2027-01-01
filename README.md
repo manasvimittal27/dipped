@@ -33,6 +33,11 @@ Everyone gets the same case each day, so people can compare notes. The work chan
 ## Five starters, then one a day
 A new visitor plays up to five starter cases in a row, one each for funnels, mix shift, data quality, experiments and cohorts. Then it is one case a day. Starters use case numbers 4001 to 4005 and never count towards a streak.
 
+## On the job
+Ten practice cases built on problems analysts meet at work: a join that drops rows, free cash on delivery, hunting for a winning segment, stock that hides missing sizes, judging a cohort too early, ads that take credit for sales, normal noise in a small city, a target that gets gamed, correlation mistaken for cause, and one order that moves the average. They are open to everyone in Practice and use case numbers 4101 to 4110.
+
+Each one ends with a Postgres query to check for the same problem on real tables. `npm run test:sql` runs all ten against a small copy of each problem and fails if a query misses it.
+
 ## Switching level
 The level buttons work at any time. Before a case is finished, switching keeps the opened checks and they still count. After it is finished, picking a level starts a practice replay: it is never saved or counted, so the first score stands. In a challenge the level is fixed, so it shows as text instead of buttons.
 
@@ -45,6 +50,7 @@ After 5 finished cases, `#skills` shows a score for funnels, mix shift, data qua
 ## How it works
 - `docs/`: the game. Plain HTML, CSS and JavaScript with no build step, hosted on Vercel.
 - `docs/cases.js`: the daily cases and starters. `node tests/check-cases.mjs` fails if any breakdown doesn't add up to its headline.
+- `docs/work.js`: the ten on-the-job cases, with their level questions and SQL.
 - `docs/levels.js`: what each experience level adds to a case.
 - `docs/skills.js`: the skills, interview tips and scoring. `node tests/check-skills.mjs` tests it.
 - `docs/track.js`: one anonymous event per action, sent to `api/event.js`.

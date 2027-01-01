@@ -4,8 +4,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const DAY = 864e5, at = s => { const [y, m, d] = s.split('-'); return Date.UTC(y, m - 1, d); };
 // PREVIEW opens every case at once, for checking them before launch.
 const todayNo = () => C.PREVIEW ? CASES.length : Math.max(1, Math.round((at(Track.day()) - at(C.LAUNCH)) / DAY) + 1);
-// Starters use case numbers 4001-4005, far above any daily case. starterOf(4003) is 3, and 0 for a daily case.
-const FIRST = 4000, starterOf = n => n > FIRST ? n - FIRST : 0, caseOf = n => starterOf(n) ? STARTERS[n - FIRST - 1] : CASES[(n - 1) % CASES.length];
+// Starters use case numbers 4001-4005 and "On the job" cases 4101-4110, far above any daily case.
+// starterOf(4003) is 3 and workOf(4103) is 3. Both are 0 for a daily case.
+const FIRST = 4000, WFIRST = 4100, starterOf = n => n > FIRST && n <= FIRST + STARTERS.length ? n - FIRST : 0, workOf = n => n > WFIRST ? n - WFIRST : 0;
+const caseOf = n => starterOf(n) ? STARTERS[n - FIRST - 1] : workOf(n) ? WORK[n - WFIRST - 1] : CASES[(n - 1) % CASES.length];
+const hrefOf = n => starterOf(n) ? `#start-${starterOf(n)}` : workOf(n) ? `#work-${workOf(n)}` : `#case-${n}`;
+const nextWork = () => { const i = WORK.findIndex((_, k) => !S.plays[WFIRST + k + 1]?.done); return i < 0 ? '' : `#work-${i + 1}`; };
 let peek = new Set(), no, cs, ex, play, startedAt, callInView = false;
 
 /* ---------- numbers ---------- */
@@ -19,6 +23,7 @@ function change(b, a, kind) {
   return { t: r ? (r > 0 ? '+' : '−') + (Math.abs(r) < 1 ? Math.abs(r).toFixed(1) : Math.round(Math.abs(r))) + '%' : 'Same', v: a / b - 1, up: r > 0, pts: r ? pts : '' };
 }
 function headline(m) {
+  if (m.head) return m.head;
   const [b, a] = ends(m), up = a > b;
   if (m.kind === 'pct') return `${m.name} ${up ? 'rose' : 'fell'} to ${fmt.pct(a)}`;
   const p = Math.abs(a / b - 1) * 100;
@@ -41,9 +46,10 @@ function drawChart() {
   const cols = m.cols || ['Last week', 'This week'], swim = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-30 9q7-6 14 0t14 0 14 0 14 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle r="10" fill="#f2b48c" cy="1"/><path d="M-10.5 0a10.5 10.5 0 0 1 21 0z" fill="#e2372b"/><path d="M-9 3h18" stroke="#052c39" stroke-width="3.5" stroke-linecap="round"/></g>`;
   let s;
   if (!m.hist) { // an experiment: two pools side by side
-    const top = v => H - 40 - (v / Math.max(a, b)) * (H - 100), mid = W / 2;
+    // on a phone the water is always deep enough for the labels
+    const low = H < 240, top = v => low ? H - 60 - (v / Math.max(a, b)) * (H - 88) : H - 40 - (v / Math.max(a, b)) * (H - 100), mid = W / 2;
     s = `<rect y="${top(b)}" width="${mid - 3}" height="${H}" fill="var(--water)"/><rect x="${mid + 3}" y="${top(a)}" width="${mid}" height="${H}" fill="var(--water)"/>` +
-      [[b, left, cols[0]], [a, mid + 20, cols[1]]].map(([v, x, l]) => `<text class="big wet" x="${x}" y="${H - 48}">${f(v)}</text><text class="wet" x="${x}" y="${H - 24}">${l}</text>`).join('') + swim(W - edge - 20, top(a));
+      [[b, left, cols[0]], [a, mid + 20, cols[1]]].map(([v, x, l]) => `<text class="big wet" x="${x}" y="${H - (low ? 32 : 48)}">${f(v)}</text><text class="wet" x="${x}" y="${H - (low ? 12 : 24)}">${l}</text>`).join('') + swim(W - edge - 20, top(a));
   } else {
     const h = m.hist.map(v => m.kind === 'pct' ? v / 100 : v), v = [...h, b, a], lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
     const y = n => k.t + (1 - (n - lo) / r) * (H - k.t - k.b), x = i => left + i * (W - left - edge - 34) / 7;
@@ -120,15 +126,18 @@ function renderDare() {
   const r = rival(), v = verdict(); $('dare').hidden = !r; if (!r) return;
   $('dare').innerHTML = v ? `<b>${v.line}</b>You’ve played this case. ${esc(v.detail)}` : `<b>Your friend solved this in ${r.b}. Beat that.</b>${lvl() === r.l ? `Same case, same level: ${LEVELS[r.l].name}.` : `You started this at ${LEVELS[lvl()].name}. They played at ${LEVELS[r.l].name}.`}`;
 }
-function render() {
-  renderLevels(); renderDare();
-  const n = strokes(), p = par();
-  $('rope').innerHTML = `<span>${n} used, par is ${p}</span><span class="beads" aria-hidden="true">${[...Array(Math.max(cs.checks.length, n))].map((_, i) => `<i class="${i < p ? 'par' : ''}${i < n ? (i < p ? ' on' : ' over') : ''}"></i>`).join('')}</span>`;
+function renderChecks() {
   // Once the case is over, unopened checks are free to look at. During the last question only opened ones are shown.
   $('checks').innerHTML = shuffled(cs.checks.length, no).filter(i => !play.found || play.done || play.open.includes(i)).map(i => {
     const c = cs.checks[i], used = play.open.includes(i), open = used || peek.has(i);
     return `<div class="check${used ? ' used' : play.done ? ' free' : ''}"><button data-i="${i}" aria-expanded="${open}" ${used ? 'disabled' : ''}>${esc(c.n)}<span>${used ? 'Opened' : !play.done ? 'Open' : open ? 'Hide' : 'See it'}</span></button>${open ? evidence(c) : ''}</div>`;
   }).join('');
+}
+function render() {
+  renderLevels(); renderDare();
+  const n = strokes(), p = par();
+  $('rope').innerHTML = `<span>${n} used, par is ${p}</span><span class="beads" aria-hidden="true">${[...Array(Math.max(cs.checks.length, n))].map((_, i) => `<i class="${i < p ? 'par' : ''}${i < n ? (i < p ? ' on' : ' over') : ''}"></i>`).join('')}</span>`;
+  renderChecks();
   $('checksH').textContent = play.done ? 'The evidence' : play.found ? 'What you found' : 'Open a check';
   $('call').hidden = play.done; $('result').hidden = !play.done;
   $('callH').textContent = play.found && !play.done ? (lvl() === 1 ? 'How big is it?' : 'What do you tell them?') : 'What happened?';
@@ -156,7 +165,7 @@ function nextStep() { const s = starterOf(no); for (let i = s + 1; i <= STARTERS
 // After a challenge, someone new may not have seen today's case or the starters yet.
 function nextCase() {
   const t = todayNo(), i = STARTERS.findIndex((_, k) => !S.plays[FIRST + k + 1]?.done), s = i < 0 ? '' : `#start-${i + 1}`, today = S.plays[t]?.done ? '' : '#today';
-  return (starterOf(no) ? s || today : today || s) || '#past';
+  return (starterOf(no) ? s || today : workOf(no) ? nextWork() || today : today || s || nextWork()) || '#past';
 }
 // The link carries the case, the score and the level. Nothing about the answer, and nothing about the sender.
 const dareText = () => `I solved this Dipped case in ${strokes()}. Can you beat me?\n${SITE}?c=${no}&b=${strokes()}&l=${lvl()}&s=challenge`;
@@ -169,24 +178,25 @@ async function sendDare() {
   try { await navigator.clipboard.writeText(dareText()); sent('copy'); $('dareBtn').textContent = 'Link copied'; }
   catch { sent('shown'); $('nextUp').textContent = dareText(); }
 }
-function shareText() { return `Dipped ${starterOf(no) ? 'starter ' + starterOf(no) : '#' + no} (${LEVELS[lvl()].name}): ${play.solved ? `solved in ${strokes()} (par ${par()})` : 'not solved'}\n${'🟦'.repeat(play.open.length)}${'🟥'.repeat(wrong())}${play.slip ? '🟨' : ''}${play.solved ? '✅' : ''}\n${SITE}?s=share`; }
+function shareText() { return `Dipped ${starterOf(no) ? 'starter ' + starterOf(no) : workOf(no) ? 'on the job ' + workOf(no) : '#' + no} (${LEVELS[lvl()].name}): ${play.solved ? `solved in ${strokes()} (par ${par()})` : 'not solved'}\n${'🟦'.repeat(play.open.length)}${'🟥'.repeat(wrong())}${play.slip ? '🟨' : ''}${play.solved ? '✅' : ''}\n${SITE}?s=share`; }
 function remindLink() {
   const t = new Date(Date.now() + DAY), d = Track.day(t).replace(/-/g, '');
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Dipped: today’s case', details: SITE + '?s=calendar', dates: `${d}T090000/${d}T090500`, recur: 'RRULE:FREQ=DAILY' });
 }
-// An unfinished starter first, then the newest past case. Empty when everything is done.
+// An unfinished starter first, then the next On the job case, then the newest past case. Empty when everything is done.
 function morePractice() {
   const i = STARTERS.findIndex((_, k) => !S.plays[FIRST + k + 1]?.done); if (i >= 0) return `#start-${i + 1}`;
+  if (nextWork()) return nextWork();
   for (let n = todayNo() - 1; n > 0; n--) if (!S.plays[n]?.done) return `#case-${n}`; return '';
 }
 // One highlighted button: the best next step. The rest follow in order of use.
 function buttons(v) {
-  const s = starterOf(no), more = morePractice(), link = (href, t, main) => `<a class="btn${main ? ' main' : ''}" href="${href}">${t}</a>`, today = no === todayNo();
+  const s = starterOf(no), w = workOf(no), more = morePractice(), link = (href, t, main) => `<a class="btn${main ? ' main' : ''}" href="${href}">${t}</a>`, today = no === todayNo();
   if (play.again) return `<button class="btn main" id="back2">Back to my first result</button>${more ? link(more, 'Keep practising') : ''}`;
-  const dare = play.solved && !v, next = s && !v ? `<a class="btn main" id="next" href="${nextStep()[0]}">${nextStep()[1]}</a>` : '';
+  const dare = play.solved && !v, step = s ? nextStep() : w ? nextWork() ? [nextWork(), 'Next on-the-job case'] : ['#past', 'More practice'] : null, next = step && !v ? `<a class="btn main" id="next" href="${step[0]}">${step[1]}</a>` : '';
   return next + (dare ? `<button class="btn${next ? '' : ' main'}" id="dareBtn">Challenge a friend</button>` : '') + '<button class="btn" id="share">Copy result</button>' +
-    (s ? '' : `<a class="btn" id="remind" href="${esc(remindLink())}" target="_blank" rel="noopener">Remind me daily</a>`) +
-    (s || v ? '' : !today && !S.plays[todayNo()]?.done ? link('#today', 'Play today’s case', !dare) : more ? link(more, 'Keep practising', !dare) : '') +
+    (s || w ? '' : `<a class="btn" id="remind" href="${esc(remindLink())}" target="_blank" rel="noopener">Remind me daily</a>`) +
+    (s || v ? '' : !today && !S.plays[todayNo()]?.done ? link('#today', 'Play today’s case', !dare && !next) : w ? '' : more ? link(more, 'Keep practising', !dare) : '') +
     (C.DISCUSS_URL && today ? `<a class="btn" id="discuss" href="${esc(C.DISCUSS_URL)}" target="_blank" rel="noopener">Discuss on Reddit</a>` : '');
 }
 function renderResult() {
@@ -202,6 +212,7 @@ function renderResult() {
     <h3>The shortest route</h3><ol>${key.map(k => `<li>${esc(k.n)}${'. ' + esc(k.note || k.rows[k.hit || 0][1])}</li>`).join('')}</ol>
     ${play.follow == null ? '' : lvl() === 1 ? `<h3>The damage: ${esc(ex.size[1][ex.size[2]])}</h3><p>${play.slip ? `You said ${esc(ex.size[1][play.follow])}. ` : 'You got it. '}${esc(ex.size[3])}</p>` : `<h3>Your decision</h3><p>${play.slip ? `<b>You chose:</b> ${esc(ex.decide[1][play.follow][0])}. ${esc(ex.decide[1][play.follow][1])}</p><p><b>Stronger:</b> ` : '<b>Good call:</b> '}${esc(ex.decide[1][0][0])}. ${esc(ex.decide[1][0][1])}</p>`}
     <h3>What you’d do at work</h3><p>${esc(cs.next)}</p>
+    ${cs.sql ? `<details id="sqlBox"><summary>SQL to check for this at work</summary><p>Change the table and column names to match yours. This one is written for Postgres.</p><button class="btn" id="copySql">Copy the SQL</button><pre><code>${esc(cs.sql)}</code></pre></details>` : ''}
     <div class="stats"><div><b>${streak()}</b><span>day streak</span></div><div><b>${all.length}</b><span>played</span></div><div><b>${all.length ? Math.round(all.filter(x => x.solved).length / all.length * 100) : 0}%</b><span>solved</span></div></div>
     ${skillNote()}
     <details><summary>Why not the others?</summary><ul>${cs.causes.filter(c => !c.ok).map(c => `<li><b>${esc(c.t)}.</b> ${esc(c.why)}</li>`).join('')}</ul></details>
@@ -214,6 +225,7 @@ function renderResult() {
     try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied'; }
     catch { $('nextUp').textContent = shareText(); }
   };
+  if ($('copySql')) $('copySql').onclick = async () => { try { await navigator.clipboard.writeText(cs.sql); $('copySql').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('sqlBox').querySelector('code')); $('copySql').textContent = 'Selected. Press copy'; } };
   if ($('dareBtn')) $('dareBtn').onclick = sendDare;
   if ($('remind')) $('remind').onclick = () => Track.event('remind', no);
   if ($('discuss')) $('discuss').onclick = () => Track.event('discuss', no);
@@ -226,7 +238,7 @@ function renderResult() {
 }
 /* ---------- skill report ---------- */
 // Today's case is never suggested by skill, because naming the skill would give away part of the answer.
-const report = () => skillReport(S.plays, caseOf, [...STARTERS.map((_, i) => FIRST + i + 1), ...Array(todayNo() - 1).keys()].map((n, i) => i < STARTERS.length ? n : n + 1));
+const report = () => skillReport(S.plays, caseOf, [...STARTERS.map((_, i) => FIRST + i + 1), ...WORK.map((_, i) => WFIRST + i + 1), ...Array.from({ length: todayNo() - 1 }, (_, i) => i + 1)]);
 function skillNote() {
   const r = report();
   return r.unlocked ? `<p id="toSkills">${r.count === UNLOCK ? 'That’s 5 cases. Your skill report is ready.<br>' : ''}<a class="btn" href="#skills">See your skill report</a></p>` : `<p class="hint" id="toSkills">${r.count} of ${UNLOCK} cases done. Finish ${UNLOCK} to unlock your <a href="#skills">skill report</a>.</p>`;
@@ -251,7 +263,7 @@ function renderSkills() {
     $('skills').innerHTML = `<div><p>The report covers ${SKILLS.slice(0, -1).map(s => s.name.toLowerCase()).join(', ')} and ${SKILLS.at(-1).name.toLowerCase()}.</p><a class="btn main" href="${s < 0 ? '#today' : '#start-' + (s + 1)}">${s < 0 ? 'Play today’s case' : 'Play a starter case'}</a></div>`;
     return;
   }
-  const x = r.next, mixed = levelNote(r), link = n => starterOf(n) ? `#start-${starterOf(n)}` : `#case-${n}`;
+  const x = r.next, mixed = levelNote(r), link = hrefOf;
   const top = r.best ? `<h2>${r.best.title}</h2><p class="big">${names(r.best.skills)}</p><p>${r.best.skills[0].score} out of 100${r.best.skills.length > 1 ? ' each' : `, based on ${cases(r.best.skills[0].n)}`}.${r.best.title === 'Best first look' ? ' One case can’t prove a strength, so this will change.' : ''}</p>` : `<h2>No stand-out skill yet</h2><p>${r.solved ? 'Every skill still has room to grow.' : `You haven’t solved a case yet.${S.level ? ' Try the Fresher level, where a note explains most checks.' : ' The end screen of each case shows the shortest route.'}`}</p>`;
   const nextBox = x ? `<h2>Practise next</h2><p class="big">${x.skill.name}</p><p>${x.why}</p>${x.caseNo ? `<a class="btn main" href="${link(x.caseNo)}">Play ${x.skill.one} case</a>` : `<p>No past case is left for this skill. The daily cases cover all six.</p>${S.plays[t]?.done ? '' : '<a class="btn main" href="#today">Play today’s case</a>'}`}` : `<h2>Practise next</h2><p>Every skill is strong. Try a harder level on your next case.</p>`;
   $('skills').innerHTML = `<ul class="lanes">${r.skills.map(s => `<li><div><b>${s.name}</b><span>${s.label}</span></div><div class="track${s.n ? s.n === 1 ? ' thin' : '' : ' none'}" role="img" aria-label="${s.n ? `${s.score} out of 100` : 'No score yet'}">${s.n ? `<i style="width:${s.score}%"></i>` : ''}</div><p>${s.n ? `${s.score} out of 100, based on ${cases(s.n)}` : 'No cases played'}</p><p class="tip">Interview tip: ${s.tip}</p></li>`).join('')}</ul>
@@ -275,7 +287,7 @@ function finish(solved) {
 $('checks').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const i = +b.dataset.i;
-  if (play.done) { peek.has(i) ? peek.delete(i) : peek.add(i); render(); return; }
+  if (play.done) { peek.has(i) ? peek.delete(i) : peek.add(i); renderChecks(); $('checks').querySelector(`[data-i="${i}"]`).focus({ preventScroll: true }); return; } // only the checks: redrawing the result would close what the reader has open
   if (!play.open.length) play.t0 = Date.now();
   play.open.push(i); keep();
   log('check', { check: cs.checks[i].n, key: !!cs.checks[i].key, order: play.open.length });
@@ -328,20 +340,22 @@ function route() {
     $('pageTitle').textContent = 'Practice'; $('pageSub').textContent = 'Play these any time. They don’t count towards your streak.';
     const list = C.PREVIEW ? CASES.map((_, i) => i + 1) : [...Array(Math.min(t - 1, 60))].map((_, i) => t - 1 - i);
     $('starterList').innerHTML = STARTERS.map((c, i) => row(`#start-${i + 1}`, `${i + 1}. ${c.title}`, FIRST + i + 1)).join('');
+    $('workList').innerHTML = WORK.map((c, i) => row(`#work-${i + 1}`, `${i + 1}. ${c.title}`, WFIRST + i + 1)).join('');
     $('pastList').innerHTML = list.length ? list.map(i => row(`#case-${i}`, `${i}. ${caseOf(i).title}`, i)).join('') : '<p>Nothing here yet. Each daily case moves here the next day.</p>';
     return;
   }
   const st = /^start-([1-5])$/.exec(h); if (st) return load(FIRST + +st[1]);
+  const w = /^work-(\d+)$/.exec(h); if (w && WORK[w[1] - 1]) return load(WFIRST + +w[1]);
   const m = /^case-(\d+)$/.exec(h); load(m ? Math.min(Math.max(1, +m[1]), t) : C.PREVIEW ? 1 : t);
   if (m && !rival()) Track.event('archive_open', no);
 }
 function load(k) {
   no = k; cs = caseOf(no); startedAt = Date.now();
-  ex = EXTRA[cs.id]; peek.clear(); play = S.plays[no] || { level: rival() ? rival().l : S.level || 0, open: [], calls: [], done: false };
-  const s = starterOf(no), today = !s && (no === todayNo() || C.PREVIEW && !location.hash.startsWith('#case-'));
+  ex = cs.extra || EXTRA[cs.id]; peek.clear(); play = S.plays[no] || { level: rival() ? rival().l : S.level || 0, open: [], calls: [], done: false };
+  const s = starterOf(no), w = workOf(no), today = !s && !w && (no === todayNo() || C.PREVIEW && !location.hash.startsWith('#case-'));
   tab(today ? 'Today' : 'Past'); $('starter').hidden = !s; $('daily').hidden = !!s;
   $('starterNo').textContent = `Starter ${s} of ${STARTERS.length}`; $('steps').innerHTML = STARTERS.map((_, i) => `<i class="${i + 1 === s ? 'now' : S.plays[FIRST + i + 1]?.done ? 'done' : ''}"></i>`).join('');
-  $('caseNo').textContent = `Case ${no}`; $('caseWhen').textContent = today ? 'Today’s case' : 'Past case';
+  $('caseNo').textContent = w ? `On the job ${w} of ${WORK.length}` : `Case ${no}`; $('caseWhen').textContent = w ? '' : today ? 'Today’s case' : 'Past case';
   $('headline').textContent = headline(cs.metric);
   $('story').textContent = cs.story; $('msg').innerHTML = `<b>${esc(ex.msg[0])}</b>${esc(ex.msg[1])}`; $('call').innerHTML = '';
   drawChart(); render();
@@ -354,14 +368,14 @@ function privacy() {
 // A challenge link: ?c=<case>&b=<their score>&l=<their level>. Anything odd, or a case that isn't out yet, is ignored.
 function readDare() {
   const q = k => { const v = Track.query.getAll(k); return v.length === 1 && /^\d{1,4}$/.test(v[0]) ? +v[0] : -1; }, c = q('c'), b = q('b'), l = q('l');
-  const out = c >= 1 && c <= Math.min(todayNo(), FIRST) || c > FIRST && c <= FIRST + STARTERS.length;
+  const out = c >= 1 && c <= Math.min(todayNo(), FIRST) || starterOf(c) || workOf(c) && !!WORK[workOf(c) - 1];
   if (!out || l < 0 || l >= LEVELS.length || b < 1 || b > caseOf(c).checks.length + 2 + (l ? 1 : 0)) return null; // the highest score a solved case can have
   return { c, b, l };
 }
 const dare = readDare();
 if (dare) {
   (S.rivals = S.rivals || {})[dare.c] = { b: dare.b, l: dare.l }; Store.save();
-  const h = starterOf(dare.c) ? `#start-${starterOf(dare.c)}` : `#case-${dare.c}`;
+  const h = hrefOf(dare.c);
   try { history.replaceState(null, '', h); } catch { location.hash = h; }
 }
 $('how').hidden = !(Track.isNew && Track.variant === 'guide');
