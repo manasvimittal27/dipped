@@ -58,6 +58,7 @@ After 5 finished cases, `#skills` shows a score for funnels, mix shift, data qua
 - `api/`: two small server functions that save events to Postgres on Neon and read the summary per case.
 - `sql/00_roles.sql`: the player role.
 - `sql/01_setup.sql`: the events table and its access rules.
+- `sql/03_limits.sql`: daily and storage limits, so fake plays can't fill the database.
 - `sql/02_analysis.sql`: the analysis views.
 
 ## Design decisions
@@ -69,7 +70,7 @@ After 5 finished cases, `#skills` shows a score for funnels, mix shift, data qua
 - **The experiment checks its own split** (sample ratio mismatch) before the result is trusted.
 
 ## Known limits
-- The event address is public, so someone could send fake events. The rules limit their shape, not their number.
+- The event address is public, so someone could send fake events. The table rules limit their shape, and `sql/03_limits.sql` limits their number: 500 a day per browser, 50,000 a day in total, and a stop well before the free storage is full.
 - A challenge score can be edited in the link. Impossible scores are rejected, but a believable false one isn't.
 - A player on two devices counts as two players.
 - Answers are in the page source. It's a practice game, so I accept that.
