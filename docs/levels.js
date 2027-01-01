@@ -2,7 +2,7 @@
 // size = [question, options, index of the right one, working]. tests/check-cases.mjs recomputes every size answer.
 // decide = [pressure from the boss, [[option, why it is right or wrong], ...]] with the right one first.
 const LEVELS = [
-  { name: 'Fresher', job: 'Find the cause. A note explains each check.' },
+  { name: 'Fresher', job: 'Find the cause. A note explains most checks.' },
   { name: '1–2 years', job: 'Read the data without notes, then work out the damage.' },
   { name: '3+ years', job: 'No notes. Find the cause, then defend your decision.' }
 ];

@@ -6,7 +6,7 @@ const DAY = 864e5, at = s => { const [y, m, d] = s.split('-'); return Date.UTC(y
 const todayNo = () => C.PREVIEW ? CASES.length : Math.max(1, Math.round((at(Track.day()) - at(C.LAUNCH)) / DAY) + 1);
 // Starters use case numbers 4001-4005, far above any daily case. starterOf(4003) is 3, and 0 for a daily case.
 const FIRST = 4000, starterOf = n => n > FIRST ? n - FIRST : 0, caseOf = n => starterOf(n) ? STARTERS[n - FIRST - 1] : CASES[(n - 1) % CASES.length];
-let no, cs, ex, play, startedAt, callInView = false;
+let peek = new Set(), no, cs, ex, play, startedAt, callInView = false;
 
 /* ---------- numbers ---------- */
 const int = n => Math.round(n).toLocaleString('en-US');
@@ -28,24 +28,32 @@ function headline(m) {
 function shuffled(n, seed) { const o = [...Array(n).keys()]; let x = seed * 7919 + 17; for (let i = n - 1; i > 0; i--) { x = (x * 48271) % 2147483647; const j = x % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; }
 
 /* ---------- chart ---------- */
+// On a phone the chart gives up a little height so the level buttons fit above the pinned button on the first screen.
+function fitChart(el) {
+  el.style.height = '';
+  if (innerWidth < 900) el.style.height = Math.max(126, Math.min(150, document.documentElement.clientHeight * .87 - (el.getBoundingClientRect().top + scrollY) - 72)) + 'px';
+}
 function drawChart() {
+  fitChart($('chart'));
   const m = cs.metric, el = $('chart'), W = el.clientWidth, H = el.clientHeight, [b, a] = ends(m), f = fmt[m.kind];
-  const cols = m.cols || ['Last week', 'This week'], edge = Math.max(20, (W - 1160) / 2 + 20), swim = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-30 9q7-6 14 0t14 0 14 0 14 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle r="10" fill="#f2b48c" cy="1"/><path d="M-10.5 0a10.5 10.5 0 0 1 21 0z" fill="#e2372b"/><path d="M-9 3h18" stroke="#052c39" stroke-width="3.5" stroke-linecap="round"/></g>`;
+  // On a laptop the chart is the right half of the page, so its right edge lines up with the content below.
+  const wide = innerWidth >= 900, edge = wide ? Math.max(20, (innerWidth - 1160) / 2 + 20) : 20, left = wide ? 28 : 20, k = H < 240 ? { t: 48, b: 66, u1: 26, u2: 10, d1: 32, d2: 50 } : { t: 76, b: 90, u1: 34, u2: 14, d1: 46, d2: 67 };
+  const cols = m.cols || ['Last week', 'This week'], swim = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-30 9q7-6 14 0t14 0 14 0 14 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/><circle r="10" fill="#f2b48c" cy="1"/><path d="M-10.5 0a10.5 10.5 0 0 1 21 0z" fill="#e2372b"/><path d="M-9 3h18" stroke="#052c39" stroke-width="3.5" stroke-linecap="round"/></g>`;
   let s;
   if (!m.hist) { // an experiment: two pools side by side
     const top = v => H - 40 - (v / Math.max(a, b)) * (H - 100), mid = W / 2;
     s = `<rect y="${top(b)}" width="${mid - 3}" height="${H}" fill="var(--water)"/><rect x="${mid + 3}" y="${top(a)}" width="${mid}" height="${H}" fill="var(--water)"/>` +
-      [[b, edge, cols[0]], [a, mid + 20, cols[1]]].map(([v, x, l]) => `<text class="big wet" x="${x}" y="${H - 48}">${f(v)}</text><text class="wet" x="${x}" y="${H - 24}">${l}</text>`).join('') + swim(W - edge - 20, top(a));
+      [[b, left, cols[0]], [a, mid + 20, cols[1]]].map(([v, x, l]) => `<text class="big wet" x="${x}" y="${H - 48}">${f(v)}</text><text class="wet" x="${x}" y="${H - 24}">${l}</text>`).join('') + swim(W - edge - 20, top(a));
   } else {
     const h = m.hist.map(v => m.kind === 'pct' ? v / 100 : v), v = [...h, b, a], lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
-    const y = n => 66 + (1 - (n - lo) / r) * (H - 66 - 84), x = i => edge + i * (W - 2 * edge - 34) / 7;
+    const y = n => k.t + (1 - (n - lo) / r) * (H - k.t - k.b), x = i => left + i * (W - left - edge - 34) / 7;
     const pts = v.map((n, i) => [x(i), y(n)]), d = 'M0 ' + pts[0][1] + pts.map(p => `L${p[0]} ${p[1]}`).join('') + `L${W} ${pts[7][1]}`;
     const down = a < b, [px, py] = pts[6], [lx, ly] = pts[7];
     s = `<path d="${d}V${H}H0Z" fill="var(--water)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>` +
       `<circle cx="${px}" cy="${py}" r="5" fill="#fff"/>` +
-      (down ? `<text class="big" x="${px}" y="${py - 32}" text-anchor="middle">${f(b)}</text><text x="${px}" y="${py - 14}" text-anchor="middle">${cols[0]}</text>`
-            : `<text class="big wet" x="${px}" y="${py + 34}" text-anchor="end">${f(b)}</text><text class="wet" x="${px}" y="${py + 54}" text-anchor="end">${cols[0]}</text>`) +
-      `<text class="big wet" x="${W - edge}" y="${ly + 44}" text-anchor="end">${f(a)}</text><text class="wet" x="${W - edge}" y="${ly + 64}" text-anchor="end">${cols[1]}</text>` + swim(lx, ly - 2);
+      (down ? `<text class="big" x="${px}" y="${py - k.u1}" text-anchor="middle">${f(b)}</text><text x="${px}" y="${py - k.u2}" text-anchor="middle">${cols[0]}</text>`
+            : `<text class="big wet" x="${px}" y="${py + k.d1 - 6}" text-anchor="end">${f(b)}</text><text class="wet" x="${px}" y="${py + k.d2 - 6}" text-anchor="end">${cols[0]}</text>`) +
+      `<text class="big wet" x="${W - edge}" y="${ly + k.d1}" text-anchor="end">${f(a)}</text><text class="wet" x="${W - edge}" y="${ly + k.d2}" text-anchor="end">${cols[1]}</text>` + swim(lx, ly - 2);
   }
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
   el.setAttribute('aria-label', `${m.name}: ${cols[0]} ${f(b)}, ${cols[1]} ${f(a)}`);
@@ -77,22 +85,28 @@ function evidence(k) {
     `<tr><td>${esc(r.l)}</td><td>${r.b}</td><td>${r.a}</td><td class="d${r.c.up ? ' up' : ''}${Math.abs(r.c.v) > .03 ? ' big' : ''}"><b>${r.c.t}</b>${r.c.pts ? `<small>${r.c.pts}</small>` : ''}<i style="width:${Math.min(1, Math.abs(r.c.v)) / max * 100}%"></i></td></tr>`).join('')}</table>${note}</div>`;
 }
 const lvl = () => play.level || 0;
-const log = (name, props = {}) => Track.event(name, no, { ...props, level: lvl() });
+const log = (name, props = {}) => { if (!play.again) Track.event(name, no, { ...props, level: lvl() }); };
+const keep = () => { if (!play.again) { S.plays[no] = play; Store.save(); } }; // replays are practice: never saved, never counted
 const wrong = () => play.calls.filter(i => !cs.causes[i].ok).length;
 const strokes = () => usedIn(play, cs);
 // A friend's challenge on this case: { b: their score, l: their level }. Kept per case, so it survives a reload.
 const rival = () => (S.rivals || {})[no];
 const par = () => parOf(cs);
 
+// The level can always be changed. Before the cause is found it changes the help on screen, and opened checks still count.
+// After a case is finished it starts a practice replay, which never changes the first score.
 function renderLevels() {
-  const fixed = rival() || !C.PREVIEW && (play.open.length || play.done); // a challenge is played at the friend's level
-  $('levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" aria-pressed="${i === lvl()}" ${fixed ? 'disabled' : ''}>${l.name}</button>`).join('');
-  $('job').textContent = LEVELS[lvl()].job + (fixed ? ' You can change level on the next case.' : '');
+  const box = $('levels'), fixed = !!rival() || play.found && !play.done, n = play.open.length;
+  box.dataset.level = lvl(); box.className = fixed ? 'fixed' : ''; $('levelBar').className = play.done || fixed ? 'long' : '';
+  box.innerHTML = fixed ? LEVELS[lvl()].name : LEVELS.map((l, i) => `<button data-l="${i}" ${play.done ? '' : `aria-pressed="${i === lvl()}"`}>${l.name}</button>`).join('');
+  $('levelLabel').textContent = fixed ? 'Level' : play.done ? `You played at ${LEVELS[lvl()].name}. Play this case again at:` : 'Your level';
+  $('job').innerHTML = rival() ? 'Challenges are played at your friend’s level.' : play.done ? 'Replays are for practice. Your first score still counts.' : (play.again ? 'Practice replay. ' : '') + LEVELS[lvl()].job + (n && !fixed ? ' If you switch, opened checks still count.' : '') + (play.again ? ' <button class="link" id="back">Back to my first result</button>' : '');
+  if ($('back')) $('back').onclick = () => load(no);
 }
 function renderFollow() {
   const size = lvl() === 1, f = size ? ex.size : ex.decide, opts = size ? f[1] : f[1].map(o => o[0]), order = size ? [0, 1, 2] : shuffled(3, no + 90);
   $('call').innerHTML = `<h3>You found it: ${esc(cs.causes.find(c => c.ok).t.replace(/^./, x => x.toLowerCase()))}</h3><p class="ask">${esc(f[0])}</p>` + order.map(i => `<label><input type="radio" name="c" value="${i}">${esc(opts[i])}</label>`).join('') + `<button class="go">${size ? 'Submit my number' : 'Send my answer'}</button><p class="hint" role="status">One try. A wrong answer costs 1.</p>`;
-  $('jump').textContent = 'One more question'; $('jump').hidden = callInView;
+  nextButton();
 }
 // Lower is better, and an unsolved case loses whatever the score.
 function verdict() {
@@ -110,10 +124,12 @@ function render() {
   renderLevels(); renderDare();
   const n = strokes(), p = par();
   $('rope').innerHTML = `<span>${n} used, par is ${p}</span><span class="beads" aria-hidden="true">${[...Array(Math.max(cs.checks.length, n))].map((_, i) => `<i class="${i < p ? 'par' : ''}${i < n ? (i < p ? ' on' : ' over') : ''}"></i>`).join('')}</span>`;
-  $('checks').innerHTML = shuffled(cs.checks.length, no).map(i => {
-    const k = cs.checks[i], used = play.open.includes(i), open = used || play.done, lock = open || play.found;
-    return `<div class="check"><button data-i="${i}" aria-expanded="${open}" ${lock ? 'disabled' : ''}>${esc(k.n)}<span>${used ? 'Used' : open ? 'Not used' : 'Open'}</span></button>${open ? evidence(k) : ''}</div>`;
+  // Once the case is over, unopened checks are free to look at. During the last question only opened ones are shown.
+  $('checks').innerHTML = shuffled(cs.checks.length, no).filter(i => !play.found || play.done || play.open.includes(i)).map(i => {
+    const c = cs.checks[i], used = play.open.includes(i), open = used || peek.has(i);
+    return `<div class="check${used ? ' used' : play.done ? ' free' : ''}"><button data-i="${i}" aria-expanded="${open}" ${used ? 'disabled' : ''}>${esc(c.n)}<span>${used ? 'Opened' : !play.done ? 'Open' : open ? 'Hide' : 'See it'}</span></button>${open ? evidence(c) : ''}</div>`;
   }).join('');
+  $('checksH').textContent = play.done ? 'The evidence' : play.found ? 'What you found' : 'Open a check';
   $('call').hidden = play.done; $('result').hidden = !play.done;
   $('callH').textContent = play.found && !play.done ? (lvl() === 1 ? 'How big is it?' : 'What do you tell them?') : 'What happened?';
   if (play.done) return renderResult();
@@ -122,9 +138,15 @@ function render() {
   $('call').innerHTML = shuffled(5, no + 50).map(i => {
     const c = cs.causes[i], out = play.calls.includes(i);
     return out ? `<label class="out"><span><b>${esc(c.t)}</b><small>Not this. ${esc(c.why)}</small></span></label>` : `<label><input type="radio" name="c" value="${i}" ${picked === String(i) ? 'checked' : ''}>${esc(c.t)}</label>`;
-  }).join('') + `<button class="go" ${play.open.length ? '' : 'disabled'}>Make the call</button><p class="hint" role="status">${!play.open.length ? 'Open at least one check first.' : play.calls.length ? 'That cost 2. You have one call left.' : 'You get two calls. A wrong one costs 2.'}</p>`;
-  $('jump').textContent = `Make the call (${n} used, par ${p})`;
-  $('jump').hidden = callInView || !play.open.length;
+  }).join('') + `<button class="go">Make the call</button><p class="hint" role="status">${!play.open.length ? 'Open a check first, then pick the cause.' : play.calls.length ? 'That cost 2. You have one call left.' : 'You get two calls. A wrong one costs 2.'}</p>`;
+  nextButton();
+}
+// Phones only: one button pinned to the bottom that always names the next step, and hides once that step is on screen.
+let checksInView = false, levelsBelow = false;
+function nextButton() {
+  const j = $('jump'), first = !play.open.length;
+  j.hidden = $('game').hidden || play.done || levelsBelow || (first ? checksInView || callInView : callInView);
+  j.innerHTML = first ? 'Open your first check <small>to see the data</small>' : play.found ? 'One more question' : `Name the cause <small>${strokes()} used, par is ${par()}</small>`;
 }
 
 /* ---------- result ---------- */
@@ -152,31 +174,48 @@ function remindLink() {
   const t = new Date(Date.now() + DAY), d = Track.day(t).replace(/-/g, '');
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Dipped: today’s case', details: SITE + '?s=calendar', dates: `${d}T090000/${d}T090500`, recur: 'RRULE:FREQ=DAILY' });
 }
+// An unfinished starter first, then the newest past case. Empty when everything is done.
+function morePractice() {
+  const i = STARTERS.findIndex((_, k) => !S.plays[FIRST + k + 1]?.done); if (i >= 0) return `#start-${i + 1}`;
+  for (let n = todayNo() - 1; n > 0; n--) if (!S.plays[n]?.done) return `#case-${n}`; return '';
+}
+// One highlighted button: the best next step. The rest follow in order of use.
+function buttons(v) {
+  const s = starterOf(no), more = morePractice(), link = (href, t, main) => `<a class="btn${main ? ' main' : ''}" href="${href}">${t}</a>`, today = no === todayNo();
+  if (play.again) return `<button class="btn main" id="back2">Back to my first result</button>${more ? link(more, 'Keep practising') : ''}`;
+  const dare = play.solved && !v, next = s && !v ? `<a class="btn main" id="next" href="${nextStep()[0]}">${nextStep()[1]}</a>` : '';
+  return next + (dare ? `<button class="btn${next ? '' : ' main'}" id="dareBtn">Challenge a friend</button>` : '') + '<button class="btn" id="share">Copy result</button>' +
+    (s ? '' : `<a class="btn" id="remind" href="${esc(remindLink())}" target="_blank" rel="noopener">Remind me daily</a>`) +
+    (s || v ? '' : !today && !S.plays[todayNo()]?.done ? link('#today', 'Play today’s case', !dare) : more ? link(more, 'Keep practising', !dare) : '') +
+    (C.DISCUSS_URL && today ? `<a class="btn" id="discuss" href="${esc(C.DISCUSS_URL)}" target="_blank" rel="noopener">Discuss on Reddit</a>` : '');
+}
 function renderResult() {
   const n = strokes(), p = par(), all = Object.values(S.plays).filter(x => x.done), key = cs.checks.filter(k => k.key), diff = n - p, v = verdict();
   const line = !play.solved ? 'Not this time' : `Solved in ${n}`;
   const sub = !play.solved ? 'Two wrong calls. Here is what happened.' : diff < 0 ? `Par is ${p}. You were ${-diff} under.` : diff === 0 ? 'Exactly par.' : `Par is ${p}. You were ${diff} over.`;
   $('result').innerHTML = `<p class="score">${line}</p><p>${sub} <span id="crowd"></span></p>
+    ${play.again ? '<p class="hint">This was a practice replay. Your first score still counts.</p>' : ''}
     ${v ? `<div class="verdict"><b>${v.line}</b><p>${esc(v.detail)}</p><div class="row"><a class="btn main" id="next" href="${nextCase()}">Play the next case</a>${play.solved ? '<button class="btn" id="dareBtn">Challenge someone back</button>' : ''}</div></div>` : ''}
+    <div class="row">${buttons(v)}</div>
+    <p class="hint" id="nextUp" role="status"></p>
     <h3>${esc(cs.causes.find(c => c.ok).t)}</h3><p>${esc(cs.answer)}</p>
     <h3>The shortest route</h3><ol>${key.map(k => `<li>${esc(k.n)}${'. ' + esc(k.note || k.rows[k.hit || 0][1])}</li>`).join('')}</ol>
     ${play.follow == null ? '' : lvl() === 1 ? `<h3>The damage: ${esc(ex.size[1][ex.size[2]])}</h3><p>${play.slip ? `You said ${esc(ex.size[1][play.follow])}. ` : 'You got it. '}${esc(ex.size[3])}</p>` : `<h3>Your decision</h3><p>${play.slip ? `<b>You chose:</b> ${esc(ex.decide[1][play.follow][0])}. ${esc(ex.decide[1][play.follow][1])}</p><p><b>Stronger:</b> ` : '<b>Good call:</b> '}${esc(ex.decide[1][0][0])}. ${esc(ex.decide[1][0][1])}</p>`}
     <h3>What you’d do at work</h3><p>${esc(cs.next)}</p>
-    <div class="row">${starterOf(no) && !v ? `<a class="btn main" id="next" href="${nextStep()[0]}">${nextStep()[1]}</a>` : ''}${play.solved && !v ? `<button class="btn${starterOf(no) ? '' : ' main'}" id="dareBtn">Challenge a friend</button>` : ''}<button class="btn" id="share">Copy result</button><a class="btn" id="remind" href="${esc(remindLink())}" target="_blank" rel="noopener">Remind me daily</a>${C.DISCUSS_URL ? `<a class="btn" id="discuss" href="${esc(C.DISCUSS_URL)}" target="_blank" rel="noopener">Discuss on Reddit</a>` : ''}</div>
-    <p class="hint" id="nextUp" role="status"></p>
     <div class="stats"><div><b>${streak()}</b><span>day streak</span></div><div><b>${all.length}</b><span>played</span></div><div><b>${all.length ? Math.round(all.filter(x => x.solved).length / all.length * 100) : 0}%</b><span>solved</span></div></div>
     ${skillNote()}
     <details><summary>Why not the others?</summary><ul>${cs.causes.filter(c => !c.ok).map(c => `<li><b>${esc(c.t)}.</b> ${esc(c.why)}</li>`).join('')}</ul></details>
-    ${Track.live && !S.off && !Track.gpc ? `<h3>How was this case?</h3><div id="rate" class="row">${play.rated ? 'Thanks, noted.' : ['Too easy', 'About right', 'Too hard'].map(r => `<button class="btn" data-r="${r}">${r}</button>`).join('')}</div><form id="fb"><input id="fbText" maxlength="400" aria-label="Found a mistake? Tell me" placeholder="Found a mistake? Tell me"><button class="btn">Send</button></form>` : ''}`;
+    ${Track.live && !S.off && !Track.gpc && !play.again ? `<h3>How was this case?</h3><div id="rate" class="row">${play.rated ? 'Thanks, noted.' : ['Too easy', 'About right', 'Too hard'].map(r => `<button class="btn" data-r="${r}">${r}</button>`).join('')}</div><form id="fb"><input id="fbText" maxlength="400" aria-label="Found a mistake? Tell me" placeholder="Found a mistake? Tell me"><button class="btn">Send</button></form>` : ''}`;
   const t = todayNo(), h = Math.ceil((new Date().setHours(24, 0, 0, 0) - Date.now()) / 36e5);
   $('nextUp').textContent = no === t ? `The next case opens in ${h} hour${h === 1 ? '' : 's'}.` : '';
-  $('share').onclick = async () => {
+  if ($('back2')) $('back2').onclick = () => { load(no); $('callBox').scrollIntoView({ block: 'start' }); };
+  if ($('share')) $('share').onclick = async () => {
     log('share', { solved: play.solved });
     try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied'; }
     catch { $('nextUp').textContent = shareText(); }
   };
   if ($('dareBtn')) $('dareBtn').onclick = sendDare;
-  $('remind').onclick = () => Track.event('remind', no);
+  if ($('remind')) $('remind').onclick = () => Track.event('remind', no);
   if ($('discuss')) $('discuss').onclick = () => Track.event('discuss', no);
   if ($('rate')) {
     $('rate').onclick = e => { const r = e.target.dataset.r; if (!r) return; play.rated = r; Store.save(); log('rate', { rating: r }); $('rate').textContent = 'Thanks, noted.'; };
@@ -224,55 +263,72 @@ function renderSkills() {
   Track.event('report_viewed', null, { cases: r.count });
 }
 function finish(solved) {
+  if (play.again) { Object.assign(play, { done: true, solved }); render(); $('result').focus({ preventScroll: true }); return $('callBox').scrollIntoView({ block: 'start' }); }
   Object.assign(play, { done: true, solved, day: Track.day(), onTime: no === todayNo() });
   Store.save();
-  log('finish', { follow_ok: play.follow == null ? null : !play.slip, solved, used: strokes(), par: par(), checks: play.open.length, wrong: wrong(), seconds: Math.min(86400, Math.round((Date.now() - (play.t0 || startedAt)) / 1000)), on_time: play.onTime });
+  log('finish', { follow_ok: play.follow == null ? null : !play.slip, solved, used: strokes(), par: par(), checks: play.open.length, wrong: wrong(), seconds: Math.min(86400, Math.round((Date.now() - (play.t0 || startedAt)) / 1000)), on_time: play.onTime, switched: !!play.switched });
   if (rival()) log('challenge_finished', { case: no, friend_score: rival().b, result: verdict().result });
   render(); $('result').focus({ preventScroll: true }); $('callBox').scrollIntoView({ block: 'start' });
 }
 
 /* ---------- events ---------- */
 $('checks').onclick = e => {
-  const b = e.target.closest('button'); if (!b || b.disabled || play.found) return;
-  const i = +b.dataset.i; if (!play.open.length) play.t0 = Date.now();
-  play.open.push(i); S.plays[no] = play; Store.save();
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const i = +b.dataset.i;
+  if (play.done) { peek.has(i) ? peek.delete(i) : peek.add(i); render(); return; }
+  if (!play.open.length) play.t0 = Date.now();
+  play.open.push(i); keep();
   log('check', { check: cs.checks[i].n, key: !!cs.checks[i].key, order: play.open.length });
   render();
 };
 $('call').onsubmit = e => {
   e.preventDefault(); const v = new FormData(e.target).get('c');
   if (v !== null && play.found) { play.follow = +v; play.slip = +v !== (lvl() === 1 ? ex.size[2] : 0); log('followup', { kind: lvl() === 1 ? 'size' : 'decide', answer: +v, correct: !play.slip }); return finish(true); }
-  if (v === null || !play.open.length) { e.target.querySelector('.hint').textContent = 'Pick an answer first.'; return; }
-  play.calls.push(+v); S.plays[no] = play; const ok = !!cs.causes[v].ok;
+  const say = t => { const h = e.target.querySelector('.hint'); h.textContent = t; h.classList.add('ask-now'); };
+  if (!play.open.length) { say('Open at least one check first.'); const c = $('checks').firstElementChild; c.classList.add('nudge'); c.scrollIntoView({ block: 'center' }); return; }
+  if (v === null) return say('Pick an answer first.');
+  play.calls.push(+v); keep(); const ok = !!cs.causes[v].ok;
   log('call', { cause: cs.causes[v].t, correct: ok, order: play.calls.length, checks: play.open.length });
-  if (ok && lvl()) { play.found = true; Store.save(); render(); $('callBox').scrollIntoView({ block: 'start' }); }
-  else if (ok || play.calls.length >= 2) finish(ok); else { Store.save(); render(); }
+  if (ok && lvl()) { play.found = true; keep(); render(); $('callBox').scrollIntoView({ block: 'start' }); }
+  else if (ok || play.calls.length >= 2) finish(ok); else { keep(); render(); }
 };
-$('jump').onclick = e => { e.preventDefault(); $('callBox').scrollIntoView(); };
+$('jump').onclick = e => { e.preventDefault(); (play.open.length ? $('callBox') : $('checksH')).scrollIntoView(); };
 $('levels').onclick = e => {
-  const l = e.target.dataset.l; if (l == null || e.target.disabled) return;
-  S.level = +l; play = { level: +l, open: [], calls: [], done: false }; if (C.PREVIEW) S.plays[no] = play;
-  Store.save(); log('level'); $('call').innerHTML = ''; render();
+  const l = e.target.dataset.l; if (l == null) return;
+  S.level = +l; Store.save(); // also the level for the next case
+  if (play.done) { log('level', { replay: +l }); play = { level: +l, open: [], calls: [], done: false, again: true }; peek.clear(); $('call').innerHTML = ''; return render(); }
+  if (+l === lvl()) return;
+  play.level = +l; if (play.open.length) { play.switched = true; keep(); }
+  log('level'); render();
 };
-$('howBtn').onclick = () => { const open = $('how').hidden; showHow(open); if (open) Track.event('how_to', no); };
-const showHow = open => { $('how').hidden = !open; $('howBtn').setAttribute('aria-expanded', open); };
-new IntersectionObserver(([x]) => { callInView = x.isIntersecting; if (play && !play.done && !$('game').hidden) $('jump').hidden = callInView || !play.open.length; }, { rootMargin: '0px 0px -40% 0px' }).observe($('callBox'));
-new ResizeObserver(() => cs && drawChart()).observe($('chart'));
+const RULES = `<ol><li><b>Open checks</b> to see the data. Each one you open counts.</li><li><b>Rule causes out</b> until one is left.</li><li><b>Make the call.</b> You get two tries, and a wrong one costs 2.</li></ol><p>Lower is better. Par is the fewest checks you need. Change your level at any time.</p>`;
+document.querySelectorAll('.rules').forEach(r => r.innerHTML = RULES);
+$('howBtn').onclick = () => { $('howBox').showModal(); Track.event('how_to', no); };
+$('howBox').onclick = e => { if (e.target === $('howBox')) $('howBox').close(); }; // a tap outside closes it
+$('howClose').onclick = () => { $('how').hidden = true; };
+new IntersectionObserver(([x]) => { callInView = x.isIntersecting; if (play) nextButton(); }, { rootMargin: '0px 0px -40% 0px' }).observe($('callBox'));
+new IntersectionObserver(([x]) => { checksInView = x.isIntersecting; if (play) nextButton(); }, { rootMargin: '0px 0px -130px 0px' }).observe($('checks'));
+// The pinned button never covers the level buttons: it steps aside while they are in its strip at the bottom.
+new IntersectionObserver(([x]) => { levelsBelow = x.isIntersecting; if (play) nextButton(); }, { rootMargin: '-87% 0px 0px 0px' }).observe($('levels'));
+document.fonts?.ready.then(() => cs && !$('hero').hidden && drawChart());
+new ResizeObserver(() => cs && !$('hero').hidden && drawChart()).observe($('chart'));
 
 /* ---------- pages ---------- */
-const row = (href, label, n) => { const q = S.plays[n]; return `<a href="${href}"><b>${esc(label)}</b><span>${q?.done ? (q.solved ? 'Solved' : 'Not solved') : 'Play'}</span></a>`; };
+const row = (href, label, n) => { const q = S.plays[n]; return `<a href="${href}" class="${q?.done ? 'done' : ''}"><b>${esc(label)}</b><span>${q?.done ? (q.solved ? `Solved in ${usedIn(q, caseOf(n))}` : 'Not solved') : q ? 'Continue' : 'Play'}</span></a>`; };
+function tab(name) { for (const t of ['Today', 'Past', 'Skills']) { const el = $('tab' + t); if (t === name) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); } }
 function route() {
   let h = location.hash.slice(1); const t = todayNo(), past = h === 'past', skills = h === 'skills';
   // Someone who has never played starts with the starters. The hash keeps them there on a reload.
   if (!h && !Object.keys(S.plays).length) { h = 'start-1'; try { history.replaceState(null, '', '#start-1'); } catch {} }
-  $('past').hidden = !past; $('skills').hidden = !skills; $('pageHead').hidden = !(past || skills); $('game').hidden = $('caseHead').hidden = $('chart').hidden = past || skills;
-  if (past || skills) { $('jump').hidden = true; if (!cs) load(t); $('jump').hidden = true; }
-  if (skills) return renderSkills();
+  $('past').hidden = !past; $('skills').hidden = !skills; $('pageHead').hidden = !(past || skills); $('game').hidden = $('hero').hidden = past || skills;
+  if (past || skills) { if (!cs) load(t); $('jump').hidden = true; }
+  if (skills) { tab('Skills'); return renderSkills(); }
   if (past) {
-    $('pageTitle').textContent = 'More cases'; $('pageSub').textContent = 'None of these count towards your streak.';
+    tab('Past');
+    $('pageTitle').textContent = 'Practice'; $('pageSub').textContent = 'Play these any time. They don’t count towards your streak.';
     const list = C.PREVIEW ? CASES.map((_, i) => i + 1) : [...Array(Math.min(t - 1, 60))].map((_, i) => t - 1 - i);
     $('starterList').innerHTML = STARTERS.map((c, i) => row(`#start-${i + 1}`, `${i + 1}. ${c.title}`, FIRST + i + 1)).join('');
-    $('pastList').innerHTML = list.length ? list.map(i => row(`#case-${i}`, `${i}. ${caseOf(i).title}`, i)).join('') : '<p>Nothing here yet. Today’s case is the first one.</p>';
+    $('pastList').innerHTML = list.length ? list.map(i => row(`#case-${i}`, `${i}. ${caseOf(i).title}`, i)).join('') : '<p>Nothing here yet. Each daily case moves here the next day.</p>';
     return;
   }
   const st = /^start-([1-5])$/.exec(h); if (st) return load(FIRST + +st[1]);
@@ -281,8 +337,12 @@ function route() {
 }
 function load(k) {
   no = k; cs = caseOf(no); startedAt = Date.now();
-  ex = EXTRA[cs.id]; play = S.plays[no] || { level: rival() ? rival().l : S.level || 0, open: [], calls: [], done: false };
-  const s = starterOf(no); $('starter').hidden = !s; $('starterNo').textContent = `Starter ${s} of ${STARTERS.length}`; $('caseNo').textContent = s ? '' : `Case ${no}`; $('headline').textContent = headline(cs.metric);
+  ex = EXTRA[cs.id]; peek.clear(); play = S.plays[no] || { level: rival() ? rival().l : S.level || 0, open: [], calls: [], done: false };
+  const s = starterOf(no), today = !s && (no === todayNo() || C.PREVIEW && !location.hash.startsWith('#case-'));
+  tab(today ? 'Today' : 'Past'); $('starter').hidden = !s; $('daily').hidden = !!s;
+  $('starterNo').textContent = `Starter ${s} of ${STARTERS.length}`; $('steps').innerHTML = STARTERS.map((_, i) => `<i class="${i + 1 === s ? 'now' : S.plays[FIRST + i + 1]?.done ? 'done' : ''}"></i>`).join('');
+  $('caseNo').textContent = `Case ${no}`; $('caseWhen').textContent = today ? 'Today’s case' : 'Past case';
+  $('headline').textContent = headline(cs.metric);
   $('story').textContent = cs.story; $('msg').innerHTML = `<b>${esc(ex.msg[0])}</b>${esc(ex.msg[1])}`; $('call').innerHTML = '';
   drawChart(); render();
 }
@@ -304,7 +364,7 @@ if (dare) {
   const h = starterOf(dare.c) ? `#start-${starterOf(dare.c)}` : `#case-${dare.c}`;
   try { history.replaceState(null, '', h); } catch { location.hash = h; }
 }
-showHow(Track.isNew && Track.variant === 'guide');
+$('how').hidden = !(Track.isNew && Track.variant === 'guide');
 addEventListener('hashchange', () => { route(); scrollTo({ top: 0, behavior: 'instant' }); }); route(); privacy();
 Track.event('visit', no, { is_new: Track.isNew, phone: innerWidth < 700 });
 if (dare) log('challenge_opened', { case: no, friend_score: dare.b, already_played: !!play.done });

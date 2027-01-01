@@ -33,6 +33,9 @@ Everyone gets the same case each day, so people can compare notes. The work chan
 ## Five starters, then one a day
 A new visitor plays up to five starter cases in a row, one each for funnels, mix shift, data quality, experiments and cohorts. Then it is one case a day. Starters use case numbers 4001 to 4005 and never count towards a streak.
 
+## Switching level
+The level buttons work at any time. Before a case is finished, switching keeps the opened checks and they still count. After it is finished, picking a level starts a practice replay: it is never saved or counted, so the first score stands. In a challenge the level is fixed, so it shows as text instead of buttons.
+
 ## Challenge a friend
 Anyone who solves a case can send a link with their score. The friend gets the same case at the same level, and sees who won. The link holds only the case number, score and level (`?c=6&b=3&l=1&s=challenge`), so it gives away nothing about the answer or the sender. Broken links and cases that aren't out yet open the normal page.
 
